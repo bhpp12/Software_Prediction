@@ -1,0 +1,18 @@
+{
+  "registros_brutos": 17717,
+  "commits_brutos": 5082,
+  "apos_remover_duplicatas": 17717,
+  "apos_filtrar_commits_em_massa_>50_arquivos": 13873,
+  "eventos_estruturais_em_commits_em_massa": 6,
+  "apos_remover_testes_docs_vendor_build": 6191,
+  "nulos_added": 0,
+  "nulos_deleted": 0,
+  "nulos_complexity": 57,
+  "nulos_nloc": 57,
+  "registros_limpos": 6191,
+  "arquivos_distintos": 661,
+  "periodo": [
+    "2020-01-02",
+    "2026-11-27"
+  ]
+}

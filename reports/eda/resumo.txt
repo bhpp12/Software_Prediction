@@ -1,0 +1,59 @@
+Linhas: 6996 | arquivos distintos: 642 | cortes: 12
+% alterados (rótulo=1): 19.1%
+
+Por data de corte:
+            arquivos  pct_alterados
+split_date                         
+2023-11-27       545          0.191
+2024-02-27       550          0.169
+2024-05-27       558          0.127
+2024-08-27       560          0.161
+2024-11-27       563          0.245
+2025-02-27       567          0.224
+2025-05-27       582          0.199
+2025-08-27       590          0.210
+2025-11-27       607          0.186
+2026-02-27       613          0.202
+2026-05-27       625          0.187
+2026-08-27       636          0.189
+
+Estatísticas das features:
+                         count     mean     std  min      25%     50%      75%      max
+n_changes               6996.0     0.67    1.55  0.0     0.00     0.0     1.00     21.0
+lines_added             6996.0     7.42   27.69  0.0     0.00     0.0     2.00    605.0
+lines_removed           6996.0     3.41   12.84  0.0     0.00     0.0     1.00    295.0
+churn                   6996.0    10.83   36.55  0.0     0.00     0.0     4.00    625.0
+cc_accum                6996.0   104.80  624.57  0.0     0.00     0.0    17.00  12771.0
+n_authors               6996.0     0.55    1.09  0.0     0.00     0.0     1.00     12.0
+n_changes_3m            6996.0     0.34    0.92  0.0     0.00     0.0     0.00     15.0
+cc_last                 6996.0    42.04   77.63  0.0     2.00    17.0    51.00    671.0
+nloc_last               6996.0   163.23  267.91  0.0    27.00    74.0   194.00   2293.0
+age_days                6996.0  1517.65  570.29  0.0  1246.75  1596.0  1946.00   2428.0
+days_since_last_change  6996.0   645.11  614.70  0.0   126.00   412.0  1073.25   2423.0
+
+Média por classe:
+changed_next                  0        1
+n_changes                  0.41     1.77
+lines_added                4.20    21.04
+lines_removed              1.86     9.94
+churn                      6.07    30.98
+cc_accum                  33.16   408.01
+n_authors                  0.36     1.36
+n_changes_3m               0.20     0.92
+cc_last                   27.78   102.41
+nloc_last                111.72   381.27
+age_days                1482.72  1665.51
+days_since_last_change   735.30   263.36
+
+Correlação de Spearman com o rótulo:
+days_since_last_change   -0.350
+age_days                  0.135
+n_changes_3m              0.302
+lines_removed             0.330
+lines_added               0.334
+churn                     0.339
+n_authors                 0.341
+n_changes                 0.342
+cc_accum                  0.359
+cc_last                   0.372
+nloc_last                 0.399
