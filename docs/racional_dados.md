@@ -1,4 +1,4 @@
-# Dataset Selection Rationale (SP)
+# Dataset Selection Rationale (SCP)
 
 Supporting document: the actual numbers for each filtering stage are available in `reports/cleaning_report.json` and `reports/eda/resumo.txt` after running the pipeline.
 
