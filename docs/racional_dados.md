@@ -1,75 +1,84 @@
-# Racional do recorte dos dados (PMS)
+# Dataset Selection Rationale (SCP)
 
-Documento de apoio: os números reais de cada filtro ficam em `reports/cleaning_report.json`
-e `reports/eda/resumo.txt` depois de rodar o pipeline.
+Supporting document: the actual numbers for each filtering stage are available in `reports/cleaning_report.json` and `reports/eda/resumo.txt` after running the pipeline.
 
-## 1. Unidade de análise
-Um exemplo = **(arquivo de código, data de corte T)**. Várias datas de corte (até 12, a cada 3 meses)
-geram vários "snapshots" do projeto, o que aumenta o dataset e permite validação temporal.
+## 1. Unit of Analysis
 
-## 2. Janelas de tempo
-- **Features:** `[T − 6 meses, T)`. **Rótulo:** `[T, T + 3 meses)`, com `changed_next = 1` se houve alteração.
-- 3 meses aproximam o intervalo entre releases de projetos ativos. Os parâmetros ficam em `src/config.py`.
-- Cortes consecutivos distam 3 meses, então a janela de rótulo de um corte não invade o seguinte
-  (sem vazamento de informação futura na validação temporal).
-- Só entram cortes com janelas completas (histórico suficiente antes e depois).
-- Foram usados os **12 cortes mais recentes** (27/11/2023 a 27/08/2026), para refletir o estado atual do
-  projeto. O histórico anterior (2020 a 2023) não é descartado: ele alimenta as features de idade do arquivo
-  e de tempo desde a última alteração, e permite saber quais arquivos já existiam em cada corte.
+One sample = **(source code file, cutoff date T)**.
 
-## 3. Quais arquivos entram
-- **Código-fonte** por extensão (`CODE_EXT`): apenas `.py`. O Django inclui muitos arquivos `.js`
-  vendorizados no admin, que não são código do projeto.
-- **Excluídos:** testes, docs, exemplos, vendor/third_party, node_modules, migrations, build/dist, arquivos
-  minificados e `conftest.py`. Motivo: o objetivo é prever mudança no código de produção; esses diretórios
-  seguem dinâmicas próprias (arquivos gerados, dependências copiadas).
-- **Existência no corte:** só arquivos que existem em T (último evento antes de T não é DELETE).
-  Arquivos sem nenhuma alteração na janela de features **permanecem** com métricas 0, pois são
-  justamente os exemplos "estáveis" que o modelo precisa distinguir.
+Multiple cutoff dates (up to 12, at 3-month intervals) generate multiple project snapshots, increasing the dataset size and enabling temporal validation.
 
-## 4. Limpeza e tratamento
-| Problema | Tratamento | Justificativa |
+## 2. Time Windows
+
+- **Features:** `[T − 6 months, T)`. **Label:** `[T, T + 3 months)`, with `changed_next = 1` if a modification occurred.
+- The 3-month period approximates the release interval of active software projects. These parameters are defined in `src/config.py`.
+- Consecutive cutoffs are 3 months apart, so one cutoff's label window does not overlap with the next one (preventing future information leakage during temporal validation).
+- Only cutoffs with complete time windows are included (sufficient historical data before and after each cutoff).
+- The **12 most recent cutoffs** were used (November 27, 2023, to August 27, 2026) to reflect the project's current state. Earlier historical data (2020 to 2023) is not discarded: it contributes to the file age and time since last modification features and makes it possible to determine which files already existed at each cutoff.
+
+## 3. Included Files
+
+- **Source code** by extension (`CODE_EXT`): only `.py` files. Django includes many vendored `.js` files in its admin interface, which are not part of the project's own source code.
+- **Excluded:** tests, documentation, examples, vendor/third_party, node_modules, migrations, build/dist, minified files, and `conftest.py`. Reason: the goal is to predict changes in production code; these directories follow different patterns (generated files and copied dependencies).
+- **Existence at cutoff:** only files that exist at T are included (the last event before T must not be DELETE). Files with no modifications during the feature window **remain in the dataset** with zero-valued metrics, since they are precisely the "stable" examples the model needs to distinguish.
+
+## 4. Cleaning and Preprocessing
+
+| Issue | Treatment | Rationale |
 |---|---|---|
-| Merges | `only_no_merge=True` | evita contar a mesma mudança duas vezes |
-| Duplicatas (commit, arquivo) | removidas | integridade |
-| Commits em massa (> 50 arquivos) | MODIFY descartados; ADD/DELETE/RENAME mantidos só para o ciclo de vida | reformatação/refactor global não indica "propensão a mudar"; mas renomeações são necessárias para não perder o histórico |
-| Renomeações | id de arquivo estável, seguindo RENAME | sem isso o histórico do arquivo se fragmenta |
-| Commits de branches de manutenção em caminhos antigos | atribuídos ao arquivo original | evita "arquivos fantasmas" que nunca seriam removidos |
-| Separador de caminhos do Windows (`\`) | normalizado para `/` | sem isso o filtro de pastas (testes, docs etc.) não funciona no Windows |
-| Complexidade/NLOC nulos (arquivo vazio ou não analisável) | preenchidos com 0 | ausência de código = complexidade 0 |
-| Valores negativos | `clip(lower=0)` | defesa contra erros de extração |
-| Caudas pesadas (churn, cc) | `log1p` + padronização no modelo linear; árvores não precisam | métricas de software são muito assimétricas |
+| Merge commits | `only_no_merge=True` | Prevents counting the same change twice |
+| Duplicates (commit, file) | Removed | Data integrity |
+| Bulk commits (> 50 files) | MODIFY events discarded; ADD/DELETE/RENAME events retained only for lifecycle tracking | Global reformatting/refactoring does not indicate a file's tendency to change; however, renames are necessary to preserve historical continuity |
+| Renames | Stable file ID, tracking RENAME events | Prevents file history from becoming fragmented |
+| Maintenance branch commits using old paths | Attributed to the original file | Prevents "ghost files" that would never actually be deleted |
+| Windows path separator (`\`) | Normalized to `/` | Ensures directory filters (tests, docs, etc.) work correctly on Windows |
+| Null complexity/NLOC values (empty or unanalyzable files) | Replaced with 0 | Absence of code = complexity 0 |
+| Negative values | `clip(lower=0)` | Protection against extraction errors |
+| Heavy-tailed distributions (churn, cc) | `log1p` + standardization in the linear model; trees do not require this | Software metrics are highly skewed |
 
 ## 5. Features
-`n_changes`, `lines_added`, `lines_removed`, `churn`, `cc_accum` (complexidade acumulada na janela),
-`n_authors`, `n_changes_3m` (atividade recente), `cc_last`, `nloc_last`, `age_days`, `days_since_last_change`.
-Todas são calculadas só com dados anteriores a T.
 
-## 6. Ameaças à validade
-- Resultados dependem do repositório escolhido; generalizar exige testar em outros projetos.
-- Rótulo = "houve commit", sem distinguir correção de bug de nova funcionalidade.
-- Rastreio de renomeações é aproximado em histórico com várias branches.
-- Com `--since 2020-01-01`, arquivos sem nenhum evento desde essa data não são vistos. O histórico de
-  seis anos reduz bastante esse viés, mas não o elimina.
-- O desempenho é moderado porque mudanças em software dependem de demandas externas ao código,
-  que o modelo não observa.
+`n_changes`, `lines_added`, `lines_removed`, `churn`, `cc_accum` (accumulated complexity within the window), `n_authors`, `n_changes_3m` (recent activity), `cc_last`, `nloc_last`, `age_days`, `days_since_last_change`.
 
-## 7. Números do nosso recorte
-- Repositório: Django (https://github.com/django/django), apenas arquivos `.py`
-- Período extraído: 2020-01-01 a 2026-11-27 | commits com arquivos `.py`: 5.082 | registros commit×arquivo: 17.717
-- Após filtro de commits em massa (>50 arquivos): 13.873 | após remover testes/docs/vendor/build: 6.191
-- Arquivos distintos no histórico limpo: 661 | linhas do dataset: 6.996 (642 arquivos distintos) | cortes: 12 (2023-11-27 a 2026-08-27)
-- % de rótulo 1: 19,1% (de 12,7% a 24,5% conforme o corte)
+All features are calculated using only data available before T.
 
-## 8. Resultados (extração de 2020-01-01 a 2026-11-27)
-Foram comparados 6 candidatos com validação temporal de janela expansiva. O modelo campeão foi a
-regressão logística (AUC médio de 0,808 na validação), seguido de perto pelo Random Forest raso
-(0,805), diferença dentro da variação entre folds. No corte mais recente (27/08/2026), nunca visto na
-seleção, o modelo obteve AUC de 0,805, precisão média de 0,527, precisão de 0,372 e recall de 0,742, contra
-AUC de 0,500 e precisão média de 0,189 do baseline. Em outras palavras, o modelo encontra cerca de 74% dos
-arquivos que de fato mudam e, entre os que marca como "vai mudar", 37% realmente mudam, cerca do dobro
-da taxa-base. A variável mais importante foi o tamanho do arquivo (`nloc_last`), seguida do tempo desde a
-última alteração, do número de autores e do churn: arquivos maiores e mais mexidos tendem a ser alterados
-novamente. O desempenho é moderado, o que é esperado para um problema com muito ruído, já que mudanças
-dependem de demandas externas ao código. Por isso o modelo é mais adequado para ordenar arquivos por risco
-(por exemplo, para priorizar revisões) do que para prever cada caso com certeza.
+## 6. Threats to Validity
+
+- Results depend on the selected repository; generalization requires testing on other projects.
+- The label indicates that "a commit occurred" without distinguishing bug fixes from new features.
+- Rename tracking is approximate in histories involving multiple branches.
+- With `--since 2020-01-01`, files with no events since that date are not observed. The six-year historical period significantly reduces this bias but does not eliminate it.
+- Performance is moderate because software changes depend on external demands that are not observable in the code itself.
+
+## 7. Dataset Selection Statistics
+
+- Repository: Django (https://github.com/django/django), `.py` files only.
+- Extraction period: 2020-01-01 to 2026-11-27 | Commits containing `.py` files: 5,082 | Commit × file records: 17,717.
+- After filtering bulk commits (>50 files): 13,873 | After removing tests/docs/vendor/build: 6,191.
+- Distinct files in the cleaned history: 661 | Dataset rows: 6,996 (642 distinct files) | Cutoffs: 12 (2023-11-27 to 2026-08-27).
+- Percentage of label 1: 19.1% (ranging from 12.7% to 24.5%, depending on the cutoff).
+
+## 8. Results
+
+(Extraction period: 2020-01-01 to 2026-11-27)
+
+Six candidate models were compared using expanding-window temporal validation.
+
+The best-performing model was **Logistic Regression** (average validation AUC of 0.808), closely followed by the shallow Random Forest (0.805), a difference within the variation across folds.
+
+On the most recent cutoff (2026-08-27), which was never used during model selection, the model achieved:
+
+- AUC: 0.805
+- Average Precision: 0.527
+- Precision: 0.372
+- Recall: 0.742
+
+In comparison, the baseline achieved an AUC of 0.500 and an Average Precision of 0.189.
+
+In other words, the model identifies approximately 74% of the files that actually change. Among the files predicted to change, 37% actually do, approximately twice the baseline rate.
+
+The most important feature was file size (`nloc_last`), followed by time since the last modification, number of authors, and churn. Larger and more frequently modified files tend to change again.
+
+Performance is moderate, which is expected for a noisy problem, since software changes depend on external demands that are not reflected in the code itself.
+
+Therefore, the model is better suited to **ranking files by risk** (for example, to prioritize code reviews) than to predicting individual cases with certainty.
