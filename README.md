@@ -1,5 +1,9 @@
 # PMS — Predição de Mudança de Software
 
+Trabalho final da disciplina **Engenharia de Sistemas Inteligentes (CK0444)** — Universidade Federal do Ceará, semestre 2026-2.
+
+**Integrantes:** Bruno Henrique Pacheco Prudêncio - 587906, Matheus Alves Cavalcante - 579229, Júlio Cesár de Lira Marinho
+
 ---
 
 ## 1. Sobre o projeto
@@ -20,11 +24,15 @@ Os repositórios Git guardam todo o histórico de alterações. Dele extraímos 
 
 Foi usado o **Django** (https://github.com/django/django), um projeto grande, ativo e com histórico longo, considerando apenas arquivos Python (`.py`). A extração cobriu de **02/01/2020 a 27/11/2026**.
 
+- Commit de referência do clone: _(preencher com `git -C repos/django rev-parse HEAD`)_
+- Data do clone: _(preencher)_
+
 ---
 
 ## 2. Visão geral da solução
 
-O trabalho segue a estrutura de três módulos
+O trabalho segue a estrutura de três módulos pedida na disciplina:
+
 ```
 Repositório Git ──PyDriller──> data/raw/history.csv
                                       │  limpeza e tratamento
@@ -85,6 +93,8 @@ pip install -r requirements.txt
 mkdir repos
 git clone https://github.com/django/django repos/django   # histórico completo, sem --depth
 ```
+
+Em `src/config.py`, deixe `CODE_EXT = (".py",)` para analisar só Python.
 
 ```bash
 # 1) Pipeline de dados: extração -> limpeza -> dataset
@@ -216,7 +226,7 @@ Medida por permutação no holdout (queda no AUC quando a feature é embaralhada
 | `churn` | +0,0320 |
 | `n_changes` | +0,0075 |
 | `cc_last` | +0,0036 |
-| `lines_removed`, `n_changes_3m`, `age_days`, `cc_accum` | próximas de zero ou negativas |
+| `lines_removed`, `n_changes_3m`, `age_days`, `cc_accum`, `lines_added` | próximas de zero ou negativas |
 
 O tamanho do arquivo é, de longe, o fator mais importante, seguido do tempo desde a última alteração, do número de autores e do volume de linhas alteradas. Importâncias negativas, como a de `cc_accum`, não indicam que a feature é ruim: ela é muito correlacionada com `nloc_last`, `cc_last` e `n_changes`, e embaralhá-la não piora o modelo porque a informação continua disponível nas demais (colinearidade).
 
@@ -250,7 +260,7 @@ Exemplo de resposta:
 
 ```json
 {"model": "logreg", "threshold": 0.5,
- "predictions": [{"file": "django/db/models/query.py", "probability_change": 0.93, "will_change": true}]}
+ "predictions": [{"file": "django/db/models/query.py", "probability_change": 0.9738, "will_change": true}]}
 ```
 
 O campo `churn` é calculado pela própria API (linhas adicionadas + removidas). Valores negativos ou campos ausentes são recusados com erro **422** pela validação do Pydantic. Se o modelo não existir, as previsões respondem **503**.

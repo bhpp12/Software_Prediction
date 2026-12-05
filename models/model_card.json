@@ -1,6 +1,6 @@
 {
   "champion": "logreg",
-  "trained_at": "2026-11-29T18:32:04",
+  "trained_at": "2026-12-05T18:58:39",
   "features": [
     "n_changes",
     "lines_added",
