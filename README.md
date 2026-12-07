@@ -27,10 +27,6 @@ This allows the model to learn the relationship between a file's past behavior a
 We used **Django** (https://github.com/django/django), a large, actively maintained project with an extensive history, considering only Python files (`.py`).
 
 The extraction covered the period from **January 2, 2020, to November 27, 2026**.
-
-- Commit de referência do clone: _(preencher com `git -C repos/django rev-parse HEAD`)_
-- Data do clone: _(preencher)_
-
 ---
 
 ## 2. Solution Overview
